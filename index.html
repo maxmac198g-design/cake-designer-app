@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cake Designer | مصمم الكيك</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --rose:    #f4a7b9;
+    --rose-d:  #e8849d;
+    --blush:   #fce4ec;
+    --lavender:#e8d5f5;
+    --mint:    #d4f0e8;
+    --butter:  #fff8e1;
+    --peach:   #ffe5d0;
+    --cream:   #fdf6f0;
+    --brown:   #5c3d2e;
+    --text:    #3d2b1f;
+    --text-s:  #7a5c4e;
+    --shadow:  0 8px 32px rgba(92,61,46,.12);
+    --shadow-h:0 16px 48px rgba(92,61,46,.18);
+    --r:       20px;
+    --trans:   .35s cubic-bezier(.4,0,.2,1);
+  }
+
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 35%, #e8eaf6 70%, #e0f7fa 100%);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 2.5rem 1rem 1rem;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    color: var(--brown);
+    letter-spacing: .5px;
+    line-height: 1.15;
+  }
+  header h1 span { color: var(--rose-d); }
+  header p {
+    font-family: 'Amiri', serif;
+    font-size: 1.1rem;
+    color: var(--text-s);
+    margin-top: .3rem;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    padding: 1.6rem 1rem .5rem;
+    position: relative;
+  }
+  .step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .step-node .bubble {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid #ddd;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: .85rem;
+    color: #aaa;
+    transition: var(--trans);
+    position: relative;
+  }
+  .step-node .bubble svg { display: none; }
+  .step-node.active .bubble {
+    background: var(--rose-d);
+    border-color: var(--rose-d);
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(232,132,157,.25);
+  }
+  .step-node.done .bubble {
+    background: #a8d8a0;
+    border-color: #7bc47a;
+    color: #fff;
+  }
+  .step-node.done .bubble span { display: none; }
+  .step-node.done .bubble svg { display: block; }
+  .step-node .label {
+    font-size: .68rem;
+    margin-top: .4rem;
+    color: #aaa;
+    text-align: center;
+    max-width: 72px;
+    line-height: 1.2;
+    transition: var(--trans);
+  }
+  .step-node.active .label, .step-node.done .label { color: var(--brown); font-weight: 500; }
+  .connector {
+    flex: 1; max-width: 60px; height: 2.5px;
+    background: #ddd;
+    margin-bottom: 24px;
+    transition: background var(--trans);
+  }
+  .connector.done { background: #a8d8a0; }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media(max-width:768px){
+    .main { grid-template-columns: 1fr; }
+    .preview-col { order: -1; }
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(10px);
+    border-radius: var(--r);
+    padding: 2rem;
+    box-shadow: var(--shadow);
+  }
+  .step-card { min-height: 420px; }
+
+  .card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    margin-bottom: .2rem;
+    color: var(--brown);
+  }
+  .card .sub {
+    font-family: 'Amiri', serif;
+    color: var(--text-s);
+    font-size: 1rem;
+    margin-bottom: 1.4rem;
+    display: block;
+  }
+
+  /* ── STEPS CONTAINER ── */
+  .steps-outer { position: relative; overflow: hidden; }
+  .steps-inner {
+    display: flex;
+    transition: transform var(--trans);
+  }
+  .step {
+    min-width: 100%;
+    flex-shrink: 0;
+  }
+
+  /* ── OPTION GRIDS ── */
+  .opt-grid {
+    display: grid;
+    gap: .8rem;
+  }
+  .opt-grid.cols2 { grid-template-columns: repeat(2, 1fr); }
+  .opt-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
+  .opt-grid.cols4 { grid-template-columns: repeat(4, 1fr); }
+  @media(max-width:480px){
+    .opt-grid.cols4 { grid-template-columns: repeat(2,1fr); }
+    .opt-grid.cols3 { grid-template-columns: repeat(2,1fr); }
+  }
+
+  .opt-btn {
+    position: relative;
+    background: #fff;
+    border: 2px solid #ecddd7;
+    border-radius: 14px;
+    padding: .9rem .6rem;
+    cursor: pointer;
+    text-align: center;
+    transition: var(--trans);
+    user-select: none;
+  }
+  .opt-btn:hover { border-color: var(--rose); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(232,132,157,.18); }
+  .opt-btn.sel {
+    border-color: var(--rose-d);
+    background: var(--blush);
+    box-shadow: 0 0 0 3px rgba(232,132,157,.22);
+  }
+  .opt-btn .icon { font-size: 1.8rem; line-height: 1; margin-bottom: .35rem; }
+  .opt-btn .en  { font-size: .8rem; font-weight: 600; color: var(--brown); display: block; }
+  .opt-btn .ar  { font-family: 'Amiri', serif; font-size: .85rem; color: var(--text-s); display: block; }
+  .opt-btn.sel .en, .opt-btn.sel .ar { color: var(--rose-d); }
+
+  /* ── SECTION LABEL ── */
+  .sec-label {
+    font-size: .78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-s);
+    margin: 1.2rem 0 .6rem;
+  }
+  .sec-label .ar { font-family:'Amiri',serif; font-size:.9rem; text-transform:none; letter-spacing:0; font-weight:400; }
+
+  /* ── COLOR SWATCHES ── */
+  .swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-bottom: .5rem;
+  }
+  .swatch {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: var(--trans);
+    position: relative;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.sel {
+    border-color: var(--brown);
+    box-shadow: 0 0 0 2px rgba(92,61,46,.3);
+    transform: scale(1.15);
+  }
+  .swatch::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(0,0,0,.45);
+    font-size: .9rem;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .swatch.sel::after { opacity: 1; }
+
+  /* ── DECORATION GRID ── */
+  .deco-btn {
+    background: #fff;
+    border: 2px solid #ecddd7;
+    border-radius: 14px;
+    padding: .7rem .5rem;
+    cursor: pointer;
+    text-align: center;
+    transition: var(--trans);
+  }
+  .deco-btn:hover { border-color: var(--rose); transform: translateY(-2px); }
+  .deco-btn.sel { border-color: var(--rose-d); background: var(--blush); }
+  .deco-btn .dico { font-size: 2rem; margin-bottom: .25rem; display: block; }
+  .deco-btn .en  { font-size: .78rem; font-weight: 600; color: var(--brown); }
+  .deco-btn .ar  { font-family:'Amiri',serif; font-size:.82rem; color: var(--text-s); display:block; }
+
+  /* ── MESSAGE STEP ── */
+  .msg-textarea {
+    width: 100%;
+    min-height: 80px;
+    border: 2px solid #ecddd7;
+    border-radius: 12px;
+    padding: .8rem 1rem;
+    font-size: 1rem;
+    resize: vertical;
+    font-family: 'Poppins', sans-serif;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color .2s;
+    direction: auto;
+  }
+  .msg-textarea:focus { border-color: var(--rose-d); }
+
+  .font-opts {
+    display: flex;
+    gap: .6rem;
+    flex-wrap: wrap;
+    margin-top: .7rem;
+  }
+  .font-opt {
+    padding: .45rem 1rem;
+    border-radius: 50px;
+    border: 2px solid #ecddd7;
+    cursor: pointer;
+    font-size: .85rem;
+    background: #fff;
+    transition: var(--trans);
+    color: var(--brown);
+  }
+  .font-opt:hover { border-color: var(--rose); }
+  .font-opt.sel { border-color: var(--rose-d); background: var(--blush); color: var(--rose-d); }
+
+  /* ── NAV BUTTONS ── */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.8rem;
+    gap: .8rem;
+  }
+  .btn {
+    padding: .75rem 1.8rem;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    font-size: .9rem;
+    font-weight: 500;
+    transition: var(--trans);
+    line-height: 1;
+  }
+  .btn-back {
+    background: #fff;
+    color: var(--text-s);
+    border: 2px solid #ecddd7;
+  }
+  .btn-back:hover { border-color: var(--rose); color: var(--rose-d); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--rose-d), #c06b8a);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(192,107,138,.35);
+    padding-right: 2rem;
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(192,107,138,.45); }
+  .btn-next:active { transform: translateY(0); }
+  .btn-order {
+    background: linear-gradient(135deg, #a8d8a0, #5cb85c);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(92,184,92,.3);
+    font-size: 1rem;
+    padding: .9rem 2.5rem;
+  }
+  .btn-order:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(92,184,92,.4); }
+
+  /* ── PREVIEW COLUMN ── */
+  .preview-col .card { position: sticky; top: 1.5rem; }
+  .preview-col h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--brown);
+    text-align: center;
+    margin-bottom: .2rem;
+  }
+  .preview-col .ar-sub { font-family:'Amiri',serif; font-size:.9rem; color:var(--text-s); text-align:center; display:block; margin-bottom:.8rem; }
+  #cakeCanvas {
+    width: 100%;
+    display: block;
+    border-radius: 12px;
+  }
+
+  /* ── SUMMARY ── */
+  .summary-card {
+    background: linear-gradient(135deg, #fff8f9, #f9f0ff);
+    border-radius: 18px;
+    padding: 1.6rem;
+    border: 1.5px solid rgba(232,132,157,.3);
+    margin-bottom: 1rem;
+  }
+  .summary-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    color: var(--brown);
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .sum-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .55rem 0;
+    border-bottom: 1px dashed rgba(92,61,46,.1);
+  }
+  .sum-row:last-child { border-bottom: none; }
+  .sum-key { font-size: .78rem; color: var(--text-s); }
+  .sum-key .ar { font-family:'Amiri',serif; font-size:.85rem; }
+  .sum-val { font-weight: 600; font-size: .88rem; color: var(--brown); text-align: right; max-width: 55%; }
+
+  /* ── CONFETTI / CONFIRMATION ── */
+  .confirmation {
+    position: fixed;
+    inset: 0;
+    background: rgba(92,61,46,.35);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .4s;
+  }
+  .confirmation.show { opacity: 1; pointer-events: all; }
+  .conf-box {
+    background: #fff;
+    border-radius: 24px;
+    padding: 3rem 2.5rem;
+    text-align: center;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: var(--shadow-h);
+    transform: scale(.8);
+    transition: transform .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .confirmation.show .conf-box { transform: scale(1); }
+  .conf-box .big-icon { font-size: 4rem; margin-bottom: 1rem; animation: bounce 1s ease infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  .conf-box h2 { font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--brown); margin-bottom:.5rem; }
+  .conf-box p { color:var(--text-s); line-height:1.6; }
+  .conf-box .ar { font-family:'Amiri',serif; font-size:1.1rem; margin-top:.4rem; display:block; }
+  .btn-close { margin-top:1.5rem; background:var(--blush); color:var(--rose-d); border:none; border-radius:50px; padding:.7rem 2rem; cursor:pointer; font-family:'Poppins',sans-serif; font-weight:600; }
+
+  /* ── CANVAS BG ── */
+  canvas { image-rendering: crisp-edges; }
+
+  /* ── FADE IN ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+  .card { animation: fadeUp .5s ease both; }
+
+  /* ── SCROLL INDICATOR ── */
+  .step-counter {
+    text-align: center;
+    font-size: .75rem;
+    color: var(--text-s);
+    margin-top: .3rem;
+    letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Cake <span>Designer</span></h1>
+  <p>مصمم الكيك الخاص بك</p>
+</header>
+
+<!-- PROGRESS -->
+<div class="progress-wrap" id="progressWrap"></div>
+<p class="step-counter" id="stepCounter"></p>
+
+<div class="main">
+  <!-- STEP CARD -->
+  <div class="card step-card">
+    <div class="steps-outer">
+      <div class="steps-inner" id="stepsInner">
+
+        <!-- STEP 1: SIZE & SHAPE -->
+        <div class="step" id="step1">
+          <h2>Size &amp; Shape</h2>
+          <span class="sub">الحجم والشكل</span>
+
+          <div class="sec-label">Size &nbsp;<span class="ar">| الحجم</span></div>
+          <div class="opt-grid cols4" id="sizeGrid">
+            <button class="opt-btn" data-key="size" data-val="Small">
+              <div class="icon">🎂</div>
+              <span class="en">Small</span><span class="ar">صغير</span>
+            </button>
+            <button class="opt-btn" data-key="size" data-val="Medium">
+              <div class="icon">🎂</div>
+              <span class="en">Medium</span><span class="ar">وسط</span>
+            </button>
+            <button class="opt-btn" data-key="size" data-val="Large">
+              <div class="icon">🎂</div>
+              <span class="en">Large</span><span class="ar">كبير</span>
+            </button>
+            <button class="opt-btn" data-key="size" data-val="XL">
+              <div class="icon">🎂</div>
+              <span class="en">XL</span><span class="ar">إكسترا</span>
+            </button>
+          </div>
+
+          <div class="sec-label" style="margin-top:1.4rem">Shape &nbsp;<span class="ar">| الشكل</span></div>
+          <div class="opt-grid cols4" id="shapeGrid">
+            <button class="opt-btn" data-key="shape" data-val="Round">
+              <div class="icon">⭕</div>
+              <span class="en">Round</span><span class="ar">دائري</span>
+            </button>
+            <button class="opt-btn" data-key="shape" data-val="Square">
+              <div class="icon">⬛</div>
+              <span class="en">Square</span><span class="ar">مربع</span>
+            </button>
+            <button class="opt-btn" data-key="shape" data-val="Heart">
+              <div class="icon">❤️</div>
+              <span class="en">Heart</span><span class="ar">قلب</span>
+            </button>
+            <button class="opt-btn" data-key="shape" data-val="Rectangle">
+              <div class="icon">▬</div>
+              <span class="en">Rectangle</span><span class="ar">مستطيل</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: COLOR -->
+        <div class="step" id="step2">
+          <h2>Colors</h2>
+          <span class="sub">الألوان</span>
+
+          <div class="sec-label">Cake Color &nbsp;<span class="ar">| لون الكيك</span></div>
+          <div class="swatch-row" id="cakeColorRow"></div>
+
+          <div class="sec-label" style="margin-top:1.2rem">Frosting Color &nbsp;<span class="ar">| لون الكريمة</span></div>
+          <div class="swatch-row" id="frostColorRow"></div>
+        </div>
+
+        <!-- STEP 3: DESIGN -->
+        <div class="step" id="step3">
+          <h2>Decoration Style</h2>
+          <span class="sub">أسلوب الزينة</span>
+          <div class="opt-grid cols3" id="decoGrid">
+            <button class="deco-btn" data-key="deco" data-val="Floral">
+              <span class="dico">🌸</span>
+              <span class="en">Floral</span><span class="ar">ورود وزهور</span>
+            </button>
+            <button class="deco-btn" data-key="deco" data-val="Minimalist">
+              <span class="dico">✨</span>
+              <span class="en">Minimalist</span><span class="ar">بسيط وأنيق</span>
+            </button>
+            <button class="deco-btn" data-key="deco" data-val="Elegant">
+              <span class="dico">🎀</span>
+              <span class="en">Elegant</span><span class="ar">فاخر وراقي</span>
+            </button>
+            <button class="deco-btn" data-key="deco" data-val="Birthday">
+              <span class="dico">🎉</span>
+              <span class="en">Birthday</span><span class="ar">عيد ميلاد</span>
+            </button>
+            <button class="deco-btn" data-key="deco" data-val="Wedding">
+              <span class="dico">💍</span>
+              <span class="en">Wedding</span><span class="ar">زفاف</span>
+            </button>
+            <button class="deco-btn" data-key="deco" data-val="Kids">
+              <span class="dico">🦄</span>
+              <span class="en">Kids</span><span class="ar">أطفال</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 4: MESSAGE -->
+        <div class="step" id="step4">
+          <h2>Message</h2>
+          <span class="sub">الكتابة على البورد</span>
+
+          <div class="sec-label">Your Message &nbsp;<span class="ar">| رسالتك</span></div>
+          <textarea class="msg-textarea" id="msgInput" placeholder="e.g. Happy Birthday Sara! 🎂 / عيد ميلاد سعيد سارة!"></textarea>
+
+          <div class="sec-label" style="margin-top:1.2rem">Font Style &nbsp;<span class="ar">| خط الكتابة</span></div>
+          <div class="font-opts" id="fontOpts">
+            <button class="font-opt" data-font="Playfair Display" data-key="font" data-val="Playfair Display" style="font-family:'Playfair Display',serif">Elegant</button>
+            <button class="font-opt" data-font="Poppins" data-key="font" data-val="Poppins">Modern</button>
+            <button class="font-opt" data-font="'Dancing Script'" data-key="font" data-val="Script" style="font-family:cursive">Script</button>
+            <button class="font-opt" data-font="Amiri" data-key="font" data-val="Amiri" style="font-family:'Amiri',serif">عربي</button>
+          </div>
+
+          <!-- SUMMARY -->
+          <div class="summary-card" style="margin-top:1.4rem" id="summaryCard">
+            <h3>🎂 Order Summary &nbsp;<span style="font-size:.9rem;font-family:'Amiri',serif;font-weight:400">ملخص الطلب</span></h3>
+            <div id="summaryRows"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-back" id="btnBack" style="visibility:hidden">← Back | رجوع</button>
+      <button class="btn btn-next" id="btnNext">Next → | التالي</button>
+    </div>
+  </div>
+
+  <!-- PREVIEW COLUMN -->
+  <div class="preview-col">
+    <div class="card">
+      <h3>Live Preview</h3>
+      <span class="ar-sub">معاينة مباشرة</span>
+      <canvas id="cakeCanvas" width="320" height="340"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div class="confirmation" id="confModal">
+  <div class="conf-box">
+    <div class="big-icon">🎂</div>
+    <h2>Order Placed!</h2>
+    <p>Your dream cake is on its way. We'll contact you shortly to confirm the details.</p>
+    <span class="ar">تم استلام طلبك! سنتواصل معك قريباً لتأكيد التفاصيل. شكراً لك 🌸</span>
+    <br>
+    <button class="btn-close" onclick="closeConf()">Close | إغلاق</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const state = {
+  step: 0,
+  size: null,
+  shape: null,
+  cakeColor: null,
+  frostColor: null,
+  deco: null,
+  font: null,
+  msg: ''
+};
+
+const STEPS = [
+  { en: 'Size & Shape', ar: 'الحجم والشكل' },
+  { en: 'Colors',       ar: 'الألوان'       },
+  { en: 'Decoration',   ar: 'الزينة'        },
+  { en: 'Message',      ar: 'الرسالة'       }
+];
+
+// ─────────────────────────────────────────────
+//  COLOR PALETTES
+// ─────────────────────────────────────────────
+const CAKE_COLORS = [
+  { hex: '#fce4ec', name: 'Blush',     ar: 'وردي فاتح' },
+  { hex: '#fff8e1', name: 'Butter',    ar: 'كريمي' },
+  { hex: '#f3e5f5', name: 'Lavender',  ar: 'بنفسجي' },
+  { hex: '#e8f5e9', name: 'Mint',      ar: 'نعناعي' },
+  { hex: '#e3f2fd', name: 'Sky',       ar: 'سماوي' },
+  { hex: '#fff3e0', name: 'Peach',     ar: 'خوخي' },
+  { hex: '#fdf6ec', name: 'Ivory',     ar: 'عاجي' },
+  { hex: '#f9fbe7', name: 'Lemon',     ar: 'ليموني' },
+  { hex: '#6d4c41', name: 'Chocolate', ar: 'شوكولاتة' },
+  { hex: '#8d6e63', name: 'Mocha',     ar: 'موكا' },
+  { hex: '#e91e63', name: 'Hot Pink',  ar: 'وردي ساخن' },
+  { hex: '#9c27b0', name: 'Purple',    ar: 'بنفسجي غامق' },
+];
+
+const FROST_COLORS = [
+  { hex: '#ffffff', name: 'White',     ar: 'أبيض' },
+  { hex: '#fce4ec', name: 'Blush',     ar: 'وردي' },
+  { hex: '#f8bbd0', name: 'Rose',      ar: 'روز' },
+  { hex: '#e1bee7', name: 'Lilac',     ar: 'ليلكي' },
+  { hex: '#c8e6c9', name: 'Mint',      ar: 'نعناعي' },
+  { hex: '#fff9c4', name: 'Lemon',     ar: 'ليموني' },
+  { hex: '#ffe0b2', name: 'Apricot',   ar: 'مشمشي' },
+  { hex: '#b2ebf2', name: 'Sky',       ar: 'سماوي' },
+  { hex: '#4e342e', name: 'Dark Choc', ar: 'شوكو غامق' },
+  { hex: '#a5d6a7', name: 'Sage',      ar: 'أخضر' },
+  { hex: '#f48fb1', name: 'Pink',      ar: 'بينك' },
+  { hex: '#ce93d8', name: 'Mauve',     ar: 'موف' },
+];
+
+// ─────────────────────────────────────────────
+//  BUILD PROGRESS
+// ─────────────────────────────────────────────
+function buildProgress() {
+  const wrap = document.getElementById('progressWrap');
+  wrap.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const node = document.createElement('div');
+    node.className = 'step-node' + (i < state.step ? ' done' : '') + (i === state.step ? ' active' : '');
+    node.innerHTML = `
+      <div class="bubble">
+        <span>${i + 1}</span>
+        <svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 5.5,10.5 12,3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="label">${s.en}<br><span style="font-family:'Amiri',serif">${s.ar}</span></div>`;
+    wrap.appendChild(node);
+    if (i < STEPS.length - 1) {
+      const c = document.createElement('div');
+      c.className = 'connector' + (i < state.step ? ' done' : '');
+      wrap.appendChild(c);
+    }
+  });
+  document.getElementById('stepCounter').textContent = `Step ${state.step + 1} of ${STEPS.length}`;
+}
+
+// ─────────────────────────────────────────────
+//  BUILD SWATCHES
+// ─────────────────────────────────────────────
+function buildSwatches(containerId, colors, stateKey) {
+  const row = document.getElementById(containerId);
+  row.innerHTML = '';
+  colors.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (state[stateKey] === c.hex ? ' sel' : '');
+    s.style.background = c.hex;
+    s.style.border = c.hex === '#ffffff' ? '3px solid #eee' : '3px solid transparent';
+    s.title = `${c.name} | ${c.ar}`;
+    s.onclick = () => { state[stateKey] = c.hex; buildSwatches(containerId, colors, stateKey); drawCake(); };
+    row.appendChild(s);
+  });
+}
+
+// ─────────────────────────────────────────────
+//  OPTION BUTTONS (delegate)
+// ─────────────────────────────────────────────
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-key]');
+  if (!btn) return;
+  const key = btn.dataset.key;
+  const val = btn.dataset.val;
+  state[key] = val;
+  // update siblings
+  document.querySelectorAll(`[data-key="${key}"]`).forEach(b => b.classList.toggle('sel', b.dataset.val === val));
+  drawCake();
+  if (state.step === 3) buildSummary();
+});
+
+// msg textarea
+document.getElementById('msgInput').addEventListener('input', e => {
+  state.msg = e.target.value;
+  drawCake();
+  buildSummary();
+});
+
+// ─────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────
+function goTo(n) {
+  state.step = n;
+  buildProgress();
+  const inner = document.getElementById('stepsInner');
+  inner.style.transform = `translateX(-${n * 100}%)`;
+  document.getElementById('btnBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+  const btnNext = document.getElementById('btnNext');
+  if (n === STEPS.length - 1) {
+    btnNext.textContent = '';
+    btnNext.className = 'btn btn-order';
+    btnNext.innerHTML = '🛒 Order Now | اطلب الآن';
+    buildSummary();
+  } else {
+    btnNext.className = 'btn btn-next';
+    btnNext.textContent = 'Next → | التالي';
+  }
+}
+
+document.getElementById('btnNext').onclick = () => {
+  if (state.step < STEPS.length - 1) {
+    goTo(state.step + 1);
+  } else {
+    showConf();
+  }
+};
+document.getElementById('btnBack').onclick = () => {
+  if (state.step > 0) goTo(state.step - 1);
+};
+
+// ─────────────────────────────────────────────
+//  SUMMARY
+// ─────────────────────────────────────────────
+const AR_MAP = {
+  size:  { Small:'صغير', Medium:'وسط', Large:'كبير', XL:'إكسترا كبير' },
+  shape: { Round:'دائري', Square:'مربع', Heart:'قلب', Rectangle:'مستطيل' },
+  deco:  { Floral:'ورود وزهور', Minimalist:'بسيط وأنيق', Elegant:'فاخر وراقي', Birthday:'عيد ميلاد', Wedding:'زفاف', Kids:'أطفال' },
+  font:  { 'Playfair Display':'أنيق', Poppins:'عصري', Script:'سكريبت', Amiri:'عربي' }
+};
+
+function buildSummary() {
+  const rows = [
+    { key: 'Size | الحجم',         val: state.size  ? `${state.size} | ${AR_MAP.size[state.size] || ''}` : '—' },
+    { key: 'Shape | الشكل',        val: state.shape ? `${state.shape} | ${AR_MAP.shape[state.shape] || ''}` : '—' },
+    { key: 'Cake Color | لون الكيك', val: state.cakeColor  ? `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${state.cakeColor};border:1px solid #ccc;vertical-align:middle;margin-right:5px"></span>${CAKE_COLORS.find(c=>c.hex===state.cakeColor)?.name || ''}` : '—' },
+    { key: 'Frosting | الكريمة',   val: state.frostColor ? `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${state.frostColor};border:1px solid #ccc;vertical-align:middle;margin-right:5px"></span>${FROST_COLORS.find(c=>c.hex===state.frostColor)?.name || ''}` : '—' },
+    { key: 'Decoration | الزينة',  val: state.deco  ? `${state.deco} | ${AR_MAP.deco[state.deco] || ''}` : '—' },
+    { key: 'Font | الخط',          val: state.font  ? `${state.font} | ${AR_MAP.font[state.font] || ''}` : '—' },
+    { key: 'Message | الرسالة',    val: state.msg   ? `"${state.msg.substring(0,35)}${state.msg.length>35?'…':''}"` : '—' },
+  ];
+  const container = document.getElementById('summaryRows');
+  container.innerHTML = rows.map(r => `
+    <div class="sum-row">
+      <div class="sum-key">${r.key}</div>
+      <div class="sum-val">${r.val}</div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+//  CONFIRMATION
+// ─────────────────────────────────────────────
+function showConf() {
+  document.getElementById('confModal').classList.add('show');
+}
+function closeConf() {
+  document.getElementById('confModal').classList.remove('show');
+}
+
+// ─────────────────────────────────────────────
+//  CAKE CANVAS DRAWING
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('cakeCanvas');
+const ctx = canvas.getContext('2d');
+const W = 320, H = 340;
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return {r,g,b};
+}
+function darken(hex, amt=40) {
+  const {r,g,b} = hexToRgb(hex);
+  return `rgb(${Math.max(0,r-amt)},${Math.max(0,g-amt)},${Math.max(0,b-amt)})`;
+}
+function lighten(hex, amt=30) {
+  const {r,g,b} = hexToRgb(hex);
+  return `rgb(${Math.min(255,r+amt)},${Math.min(255,g+amt)},${Math.min(255,b+amt)})`;
+}
+
+function drawCake() {
+  ctx.clearRect(0,0,W,H);
+
+  // background
+  const bg = ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#fce4ec'); bg.addColorStop(1,'#e8eaf6');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0,0,W,H);
+
+  // subtle grid dots
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  for(let x=20;x<W;x+=22) for(let y=20;y<H;y+=22) { ctx.beginPath(); ctx.arc(x,y,1.5,0,Math.PI*2); ctx.fill(); }
+
+  const cakeCol  = state.cakeColor  || '#fce4ec';
+  const frostCol = state.frostColor || '#ffffff';
+  const shape    = state.shape      || 'Round';
+
+  // board / plate
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.15)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#f5f0e8';
+  ctx.beginPath();
+  ctx.ellipse(W/2, H-34, 110, 22, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // ── CAKE BODY ──
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.18)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+
+  const cx = W/2, cy = H/2 - 10;
+
+  if(shape === 'Round') {
+    // layer 2
+    drawEllipseCake(cx, cy+14, 88, 34, cakeCol, frostCol);
+    // layer 1
+    drawEllipseCake(cx, cy-18, 88, 34, cakeCol, frostCol);
+    // top frosting dome
+    drawFrostTop(cx, cy-34, 88, frostCol);
+  }
+  else if(shape === 'Square') {
+    drawRectCake(cx-78, cy+10, 156, 46, cakeCol, frostCol);
+    drawRectCake(cx-78, cy-34, 156, 46, cakeCol, frostCol);
+    drawRectFrostTop(cx-78, cy-34, 156, frostCol);
+  }
+  else if(shape === 'Heart') {
+    drawHeartCake(cx, cy+12, 0.75, cakeCol, frostCol);
+    drawHeartCake(cx, cy-20, 0.75, cakeCol, frostCol);
+    drawHeartFrostTop(cx, cy-20, 0.75, frostCol);
+  }
+  else if(shape === 'Rectangle') {
+    drawRectCake(cx-96, cy+10, 192, 42, cakeCol, frostCol);
+    drawRectCake(cx-96, cy-30, 192, 42, cakeCol, frostCol);
+    drawRectFrostTop(cx-96, cy-30, 192, frostCol);
+  }
+  ctx.restore();
+
+  // ── DECORATIONS ──
+  const deco = state.deco;
+  if(deco) drawDecorations(deco, cx, cy, frostCol);
+
+  // ── MESSAGE BOARD ──
+  if(state.msg) drawMessageBoard(cx, H-62);
+
+  // ── CANDLES (Birthday) ──
+  if(deco === 'Birthday') drawCandles(cx, cy - 55);
+}
+
+function drawEllipseCake(cx, cy, rx, ry, fill, frost) {
+  // side
+  const grad = ctx.createLinearGradient(cx-rx, cy, cx+rx, cy);
+  grad.addColorStop(0, darken(fill,20));
+  grad.addColorStop(0.4, fill);
+  grad.addColorStop(1, darken(fill,30));
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy+ry/2, rx, ry/2+4, 0, 0, Math.PI*2);
+  ctx.fill();
+  // top
+  ctx.fillStyle = lighten(fill,10);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy-ry/2, rx, ry/2, 0, 0, Math.PI*2);
+  ctx.fill();
+  // frosting drip line
+  ctx.strokeStyle = frost;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy-ry/2+2, rx-4, ry/2-4, 0, 0, Math.PI*2);
+  ctx.stroke();
+}
+
+function drawFrostTop(cx, cy, rx, frost) {
+  const grad = ctx.createRadialGradient(cx-20,cy-12,4,cx,cy,rx*.7);
+  grad.addColorStop(0, lighten(frost,50));
+  grad.addColorStop(1, frost);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, rx*0.35, 0, 0, Math.PI*2);
+  ctx.fill();
+  // swirl
+  ctx.strokeStyle = lighten(frost,40);
+  ctx.lineWidth = 3;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx*.55, rx*.13, 0, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawRectCake(x, y, w, h, fill, frost) {
+  const grad = ctx.createLinearGradient(x,y,x+w,y);
+  grad.addColorStop(0, darken(fill,20));
+  grad.addColorStop(.5, fill);
+  grad.addColorStop(1, darken(fill,25));
+  roundRect(x, y, w, h, 8, grad);
+  // top face
+  ctx.fillStyle = lighten(fill,12);
+  roundRect(x+2, y, w-4, 12, 4, lighten(fill,12));
+  // frosting line
+  ctx.strokeStyle = frost;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x+10, y+4); ctx.lineTo(x+w-10, y+4);
+  ctx.stroke();
+}
+
+function drawRectFrostTop(x, y, w, frost) {
+  const grad = ctx.createLinearGradient(x,y-6,x+w,y+6);
+  grad.addColorStop(0, lighten(frost,50));
+  grad.addColorStop(1, frost);
+  roundRect(x, y-10, w, 18, 6, grad);
+  // drip drops
+  ctx.fillStyle = frost;
+  for(let i=0;i<4;i++) {
+    const dx = x+20+i*(w/4.5);
+    ctx.beginPath();
+    ctx.arc(dx, y+10, 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillRect(dx-5, y+4, 10, 8);
+  }
+}
+
+function heartPath(cx, cy, scale) {
+  ctx.beginPath();
+  const s = scale * 90;
+  ctx.moveTo(cx, cy + s*0.35);
+  ctx.bezierCurveTo(cx, cy+s*0.12, cx-s*.6, cy-s*.35, cx-s*.6, cy-s*.1);
+  ctx.bezierCurveTo(cx-s*.6, cy-s*.45, cx, cy-s*.5, cx, cy-s*.25);
+  ctx.bezierCurveTo(cx, cy-s*.5, cx+s*.6, cy-s*.45, cx+s*.6, cy-s*.1);
+  ctx.bezierCurveTo(cx+s*.6, cy-s*.35, cx, cy+s*.12, cx, cy+s*.35);
+  ctx.closePath();
+}
+
+function drawHeartCake(cx, cy, scale, fill, frost) {
+  const grad = ctx.createLinearGradient(cx-70,cy,cx+70,cy);
+  grad.addColorStop(0, darken(fill,20));
+  grad.addColorStop(.5, fill);
+  grad.addColorStop(1, darken(fill,25));
+  heartPath(cx, cy, scale);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // top
+  heartPath(cx, cy-8, scale*.95);
+  ctx.fillStyle = lighten(fill,10);
+  ctx.fill();
+}
+
+function drawHeartFrostTop(cx, cy, scale) {
+  heartPath(cx, cy-14, scale*.92);
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function roundRect(x,y,w,h,r,fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ── DECORATIONS ──
+function drawDecorations(deco, cx, cy, frostCol) {
+  ctx.save();
+  if(deco === 'Floral') {
+    const positions = [[cx-50,cy-52],[cx+50,cy-52],[cx,cy-58],[cx-30,cy-48],[cx+30,cy-48]];
+    positions.forEach(([x,y]) => drawFlower(x,y));
+  }
+  else if(deco === 'Minimalist') {
+    // clean dots row
+    ctx.fillStyle = darken(frostCol,30);
+    [-40,-20,0,20,40].forEach(dx => {
+      ctx.beginPath(); ctx.arc(cx+dx, cy-55, 3.5, 0, Math.PI*2); ctx.fill();
+    });
+    // thin gold line
+    ctx.strokeStyle = '#d4af7a';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(cx-80, cy-44); ctx.lineTo(cx+80, cy-44);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  else if(deco === 'Elegant') {
+    drawRibbon(cx, cy-54);
+    // gold pearls
+    ctx.fillStyle = '#d4af7a';
+    for(let i=0;i<7;i++) {
+      ctx.beginPath();
+      ctx.arc(cx-60+i*20, cy-42, 4, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  else if(deco === 'Birthday') {
+    const starPos = [[cx-55,cy-50],[cx+55,cy-50],[cx-30,cy-58],[cx+30,cy-58],[cx,cy-62]];
+    starPos.forEach(([x,y]) => drawStar(x,y,7,'#f9c74f'));
+  }
+  else if(deco === 'Wedding') {
+    // lace border
+    ctx.strokeStyle = 'rgba(255,255,255,.8)';
+    ctx.lineWidth = 2;
+    for(let i=0;i<6;i++) {
+      const x = cx - 60 + i*24;
+      ctx.beginPath();
+      ctx.arc(x, cy-48, 8, Math.PI, 0);
+      ctx.stroke();
+    }
+    drawStar(cx, cy-62, 11, '#d4af7a');
+    // rings
+    drawRing(cx-14, cy-70, 9);
+    drawRing(cx+14, cy-70, 9);
+  }
+  else if(deco === 'Kids') {
+    // rainbow arc
+    const rainbow = ['#f94144','#f3722c','#f9c74f','#90be6d','#4d90fe','#9b5de5'];
+    rainbow.forEach((c,i) => {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy-30, 50+i*5, Math.PI+0.3, -0.3, false);
+      ctx.stroke();
+    });
+    // stars
+    [[cx-62,cy-52],[cx+62,cy-52]].forEach(([x,y]) => drawStar(x,y,8,'#f9c74f'));
+  }
+  ctx.restore();
+}
+
+function drawFlower(cx, cy) {
+  const colors = ['#f4a7b9','#f9c6d0','#f7d6e0','#e8a0b0'];
+  const c = colors[Math.floor(Math.random()*colors.length)];
+  ctx.fillStyle = c;
+  for(let i=0;i<5;i++) {
+    const a = (i/5)*Math.PI*2;
+    ctx.beginPath();
+    ctx.ellipse(cx + Math.cos(a)*7, cy + Math.sin(a)*7, 5, 3, a, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(cx,cy,3.5,0,Math.PI*2); ctx.fill();
+}
+
+function drawStar(cx,cy,r,color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for(let i=0;i<10;i++) {
+    const a = (i/10)*Math.PI*2 - Math.PI/2;
+    const radius = i%2===0 ? r : r*.45;
+    const x = cx + Math.cos(a)*radius;
+    const y = cy + Math.sin(a)*radius;
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+function drawRibbon(cx, cy) {
+  ctx.fillStyle = '#f4a7b9';
+  // left loop
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.bezierCurveTo(cx-30,cy-20,cx-50,cy+5,cx-20,cy+10);
+  ctx.closePath(); ctx.fill();
+  // right loop
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.bezierCurveTo(cx+30,cy-20,cx+50,cy+5,cx+20,cy+10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8849d';
+  ctx.beginPath(); ctx.arc(cx,cy+5,7,0,Math.PI*2); ctx.fill();
+}
+
+function drawRing(cx,cy,r) {
+  ctx.strokeStyle = '#d4af7a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.stroke();
+}
+
+function drawCandles(cx, topY) {
+  const candles = [cx-36, cx-18, cx, cx+18, cx+36];
+  candles.forEach((x,i) => {
+    // body
+    const candleColors = ['#f94144','#f3722c','#f9c74f','#90be6d','#9b5de5'];
+    ctx.fillStyle = candleColors[i];
+    ctx.fillRect(x-4, topY, 8, 20);
+    // wick
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, topY);
+    ctx.lineTo(x, topY-6);
+    ctx.stroke();
+    // flame
+    ctx.fillStyle = '#f9c74f';
+    ctx.beginPath();
+    ctx.ellipse(x, topY-11, 4, 7, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#f94144';
+    ctx.beginPath();
+    ctx.ellipse(x, topY-12, 2, 4, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function drawMessageBoard(cx, y) {
+  const boardW = 180, boardH = 32;
+  // board
+  ctx.fillStyle = '#fff8f0';
+  roundRect(cx-boardW/2, y, boardW, boardH, 8, '#fff8f0');
+  ctx.strokeStyle = '#d4af7a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx-boardW/2, y, boardW, boardH, 8);
+  ctx.stroke();
+  // text
+  ctx.fillStyle = '#5c3d2e';
+  ctx.font = `italic 12px '${state.font === 'Amiri' ? 'Amiri' : 'Playfair Display'}', serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const msg = state.msg.length > 22 ? state.msg.substring(0,22)+'…' : state.msg;
+  ctx.fillText(msg, cx, y + boardH/2);
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+function init() {
+  buildProgress();
+  buildSwatches('cakeColorRow',  CAKE_COLORS,  'cakeColor');
+  buildSwatches('frostColorRow', FROST_COLORS, 'frostColor');
+  drawCake();
+}
+
+init();
+</script>
+</body>
+</html>
